@@ -1,0 +1,6 @@
+{
+  "name": "Mad Noize Entertainment",
+  "description": "Mad Noize Entertainment — The Sound of the Underground. Independent hip-hop collective, music production, Tha Coop Media Group visuals, and artist management, configured for GitHub Pages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,5 @@
+# To connect a custom domain on GitHub Pages:
+# 1. Rename this file to `CNAME` (no extension) inside `public/`.
+# 2. Replace this comment with a single line containing your domain, e.g.:
+#    madnoize.com
+# 3. Point your DNS A/ALIAS or CNAME records to GitHub Pages and enable Enforce HTTPS in Settings -> Pages.
