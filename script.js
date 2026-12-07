@@ -77,11 +77,6 @@
 
   const VIDEOS = [
     {
-      title: 'Cheeks Cheeks Cheeks',
-      subtitle: 'Tha Coop Media Group · World Premiere',
-      src: './assets/video/cheeks-cheeks-cheeks.mp4',
-    },
-    {
       title: 'Chicken Coop Interlude',
       subtitle: 'Tha Coop Media Group · Official Interlude',
       src: './assets/video/chicken-coop-interlude.mp4',

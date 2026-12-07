@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const distDir = path.resolve(process.cwd(), 'dist');
+const rootDir = process.cwd();
+const distDir = path.resolve(rootDir, 'dist');
 const MAX_FILE_BYTES = 100 * 1024 * 1024; // 100 MB GitHub limit
 const WARN_FILE_BYTES = 50 * 1024 * 1024; // 50 MB GitHub warning
 const MAX_SITE_BYTES = 1024 * 1024 * 1024; // 1 GB GitHub Pages limit
@@ -9,9 +10,9 @@ const MAX_SITE_BYTES = 1024 * 1024 * 1024; // 1 GB GitHub Pages limit
 const errors = [];
 const warnings = [];
 
-function existsCaseExact(rootDir, relativePath) {
+function existsCaseExact(baseDir, relativePath) {
   const parts = relativePath.split('/').filter(Boolean);
-  let current = rootDir;
+  let current = baseDir;
   for (const part of parts) {
     if (!fs.existsSync(current)) return false;
     const entries = fs.readdirSync(current);
@@ -34,46 +35,50 @@ function walkFiles(dir) {
   return results;
 }
 
+function verifyTarget(targetDir, label) {
+  const requiredFiles = ['index.html', '404.html', '.nojekyll', 'styles.css', 'script.js', 'robots.txt'];
+  for (const file of requiredFiles) {
+    if (!existsCaseExact(targetDir, file)) {
+      errors.push(`[${label}] Missing required file: ${file}`);
+    }
+  }
+
+  const sourceFiles = ['index.html', '404.html', 'styles.css', 'script.js'];
+  const relAssetRegex = /['"(\s](\.\/(?:assets\/[^'")\s]+|styles\.css|script\.js))['")\s]/g;
+  const absAssetRegex = /['"(\s](\/assets\/[^'")\s]+)['")\s]/g;
+
+  for (const file of sourceFiles) {
+    const fullPath = path.join(targetDir, file);
+    if (!fs.existsSync(fullPath)) continue;
+    const content = fs.readFileSync(fullPath, 'utf8');
+
+    let match;
+    while ((match = relAssetRegex.exec(content)) !== null) {
+      const rawRef = match[1];
+      const cleanRef = decodeURIComponent(rawRef.replace(/^\.\//, '').split(/[?#]/)[0]);
+      if (!existsCaseExact(targetDir, cleanRef)) {
+        errors.push(`[${label}] Broken or case-mismatched reference in ${file}: ${rawRef}`);
+      }
+    }
+
+    while ((match = absAssetRegex.exec(content)) !== null) {
+      errors.push(
+        `[${label}] Root-absolute path "${match[1]}" in ${file} will break on GitHub Pages subpath hosting (use "./assets/...")`
+      );
+    }
+  }
+}
+
 if (!fs.existsSync(distDir)) {
   console.error('ERROR: dist/ directory not found. Run `npm run build` first.');
   process.exit(1);
 }
 
-// 1. Verify required GitHub Pages files
-const requiredFiles = ['index.html', '404.html', '.nojekyll', 'styles.css', 'script.js', 'robots.txt'];
-for (const file of requiredFiles) {
-  if (!existsCaseExact(distDir, file)) {
-    errors.push(`Missing required file in dist/: ${file}`);
-  }
-}
+// Verify both repo root (for branch deploys) and dist/ (for Actions deploys)
+verifyTarget(rootDir, 'root');
+verifyTarget(distDir, 'dist');
 
-// 2. Verify relative asset references and reject root-absolute /assets/ paths
-const sourceFiles = ['index.html', '404.html', 'styles.css', 'script.js'];
-const relAssetRegex = /['"(\s](\.\/(?:assets\/[^'")\s]+|styles\.css|script\.js))['")\s]/g;
-const absAssetRegex = /['"(\s](\/assets\/[^'")\s]+)['")\s]/g;
-
-for (const file of sourceFiles) {
-  const fullPath = path.join(distDir, file);
-  if (!fs.existsSync(fullPath)) continue;
-  const content = fs.readFileSync(fullPath, 'utf8');
-
-  let match;
-  while ((match = relAssetRegex.exec(content)) !== null) {
-    const rawRef = match[1];
-    const cleanRef = decodeURIComponent(rawRef.replace(/^\.\//, '').split(/[?#]/)[0]);
-    if (!existsCaseExact(distDir, cleanRef)) {
-      errors.push(`Broken or case-mismatched reference in ${file}: ${rawRef}`);
-    }
-  }
-
-  while ((match = absAssetRegex.exec(content)) !== null) {
-    errors.push(
-      `Root-absolute path "${match[1]}" in ${file} will break on GitHub Pages subpath hosting (use "./assets/...")`
-    );
-  }
-}
-
-// 3. Audit file sizes against GitHub & GitHub Pages limits
+// Audit file sizes in dist/ against GitHub & GitHub Pages limits
 const allFiles = walkFiles(distDir);
 let totalBytes = 0;
 
@@ -93,7 +98,7 @@ if (totalBytes > MAX_SITE_BYTES) {
   errors.push(`Total dist/ size exceeds 1 GB GitHub Pages limit (${(totalBytes / 1048576).toFixed(1)} MB)`);
 }
 
-console.log(`Checked ${allFiles.length} files in dist/ (${(totalBytes / 1048576).toFixed(2)} MB total).`);
+console.log(`Checked root & ${allFiles.length} files in dist/ (${(totalBytes / 1048576).toFixed(2)} MB total).`);
 
 for (const warn of warnings) {
   console.warn(`WARN: ${warn}`);
@@ -106,4 +111,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log('GitHub Pages verification passed.');
+console.log('GitHub Pages verification passed (ready for both branch and Actions deploys).');
