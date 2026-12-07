@@ -62,7 +62,7 @@
 
   const TRACKS = [
     {
-      title: '$NB',
+      title: 'Spennanightbag',
       artist: 'BossLady B',
       label: 'Mad Noize Entertainment · Single',
       src: './assets/audio/bosslady-snb.m4a',

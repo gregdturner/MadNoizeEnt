@@ -1041,42 +1041,8 @@
   .music-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 2.5rem;
-    align-items: stretch;
-  }
-
-  @media (min-width: 900px) {
-    .music-grid {
-      grid-template-columns: 1fr 1.15fr;
-      gap: 3rem;
-    }
-  }
-
-  .music-visual {
-    position: relative;
-    border-radius: 0.875rem;
-    overflow: hidden;
-    border: 1px solid var(--color-dark-border);
-    background-color: var(--color-dark-card);
-    min-block-size: 22rem;
-  }
-
-  .music-studio-photo {
-    inline-size: 100%;
-    block-size: 100%;
-    max-block-size: 32rem;
-    object-fit: cover;
-    object-position: center 22%;
-  }
-
-  .music-caption {
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: 0;
-    padding: 2.5rem 1.25rem 1rem;
-    background: linear-gradient(0deg, rgba(0, 0, 0, 0.88), transparent);
-    font-size: 0.8125rem;
-    color: #e4e4e7;
+    max-inline-size: 48rem;
+    margin-inline: auto;
   }
 
   .music-player-panel {
